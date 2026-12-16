@@ -30,7 +30,7 @@ class TrivyPlugin(SpaceforgePlugin):
     __author__ = "Spacelift"
     __labels__ = ["security", "terraform"]
     __plugin_name__ = "Trivy"
-    __version__ = "1.0.7"
+    __version__ = "1.0.8"
 
     __binaries__ = [
         Binary(
@@ -38,6 +38,10 @@ class TrivyPlugin(SpaceforgePlugin):
             download_urls={
                 "amd64": "https://github.com/aquasecurity/trivy/releases/download/v0.69.2/trivy_0.69.2_Linux-64bit.tar.gz",
                 "arm64": "https://github.com/aquasecurity/trivy/releases/download/v0.69.2/trivy_0.69.2_Linux-ARM64.tar.gz",
+            },
+            checksums={
+                "amd64": "affa59a1e37d86e4b8ab2cd02f0ab2e63d22f1bf9cf6a7aa326c884e25e26ce3",
+                "arm64": "c73b97699c317b0d25532b3f188564b4e29d13d5472ce6f8eb078082546a6481",
             },
         ),
     ]

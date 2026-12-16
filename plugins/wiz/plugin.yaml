@@ -1,5 +1,5 @@
 name: Wiz
-version: 3.0.3
+version: 3.0.4
 description: |-
   This adds the `wiz` plugin to your Spacelift account.
   It will scan your infrastructure as code (IaC) for vulnerabilities using Wiz CLI, generating a report of findings and
@@ -139,12 +139,13 @@ contexts:
           # Plugin metadata
           __plugin_name__ = "Wiz"
           __labels__ = ["security", "code scanning", "vulnerability"]
-          __version__ = "3.0.3"
+          __version__ = "3.0.4"
           __author__ = "Spacelift Team"
 
           __binaries__ = [
               Binary(
                   name="wizcli",
+                  # No checksums: Wiz only publishes a floating "latest" URL, so a pinned hash would break on every release.
                   download_urls={
                       "amd64": "https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64",
                       "arm64": "https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-arm64",
@@ -544,12 +545,36 @@ contexts:
       ARCH="$(arch)"
       if [ "$ARCH" = "x86_64" ]; then
           URL="https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64"
+          EXPECTED_SHA256=""
       elif [ "$ARCH" = "arm64" ] || [ "$ARCH" = "aarch64" ]; then
           URL="https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-arm64"
+          EXPECTED_SHA256=""
       else
           echo "Error: Unsupported architecture '$ARCH'"
           exit 1
       fi
+
+      verify_checksum() {
+          if [ -z "$EXPECTED_SHA256" ]; then
+              echo "Warning: no checksum configured for wizcli, skipping integrity verification"
+              return 0
+          fi
+          if command -v sha256sum >/dev/null 2>&1; then
+              ACTUAL_SHA256="$(sha256sum "$1" | cut -d ' ' -f 1)"
+          elif command -v shasum >/dev/null 2>&1; then
+              ACTUAL_SHA256="$(shasum -a 256 "$1" | cut -d ' ' -f 1)"
+          else
+              echo "Error: neither sha256sum nor shasum is available to verify wizcli"
+              exit 1
+          fi
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+              echo "Error: checksum mismatch for wizcli downloaded from $URL"
+              echo "  expected: $EXPECTED_SHA256"
+              echo "  actual:   $ACTUAL_SHA256"
+              exit 1
+          fi
+          echo "Checksum verified for wizcli"
+      }
 
       case "$URL" in
           *.tar.gz|*.tar.bz2|*.zip)
@@ -559,6 +584,7 @@ contexts:
               ARCHIVE="$TMP_DIR/archive"
               curl --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 10 \
                    -fL "$URL" -o "$ARCHIVE"
+              verify_checksum "$ARCHIVE"
 
               case "$URL" in
                   *.tar.gz)
@@ -582,7 +608,9 @@ contexts:
               ;;
           *)
               curl --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 10 \
-                   -fL "$URL" -o "/mnt/workspace/plugins/plugin_binaries/wizcli"
+                   -fL "$URL" -o "/mnt/workspace/plugins/plugin_binaries/wizcli.download"
+              verify_checksum "/mnt/workspace/plugins/plugin_binaries/wizcli.download"
+              mv "/mnt/workspace/plugins/plugin_binaries/wizcli.download" "/mnt/workspace/plugins/plugin_binaries/wizcli"
               ;;
       esac
 
