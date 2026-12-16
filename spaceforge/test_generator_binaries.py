@@ -1,5 +1,6 @@
 """Tests for PluginGenerator binary handling."""
 
+from pathlib import Path
 from typing import Dict, List
 
 import pytest
@@ -273,7 +274,7 @@ class TestBinaryChecksums:
 
     @pytest.mark.parametrize("matching", [True, False])
     def test_generated_script_accepts_match_and_rejects_mismatch(
-        self, tmp_path, matching: bool
+        self, tmp_path: Path, matching: bool
     ) -> None:
         """Run the verify_checksum shell function against a real file."""
         import hashlib
@@ -295,7 +296,11 @@ class TestBinaryChecksums:
         assert func is not None
 
         result = subprocess.run(
-            ["sh", "-c", f'URL=u\nEXPECTED_SHA256="{digest}"\n{func.group(0)}\nverify_checksum "{payload}"'],
+            [
+                "sh",
+                "-c",
+                f'URL=u\nEXPECTED_SHA256="{digest}"\n{func.group(0)}\nverify_checksum "{payload}"',
+            ],
             capture_output=True,
             text=True,
         )
