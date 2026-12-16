@@ -1,5 +1,5 @@
 name: Trufflehog
-version: 1.0.4
+version: 1.0.5
 description: |-
   This plugin runs TruffleHog secret scanning on the filesystem during the
   before_plan hook and reports findings organized by verification status.
@@ -125,7 +125,7 @@ contexts:
 
           __plugin_name__ = "Trufflehog"
           __author__ = "Spacelift"
-          __version__ = "1.0.4"
+          __version__ = "1.0.5"
           __labels__ = ["security", "secrets"]
 
           __parameters__ = [
@@ -153,6 +153,10 @@ contexts:
                   download_urls={
                       "amd64": "https://github.com/trufflesecurity/trufflehog/releases/download/v3.90.12/trufflehog_3.90.12_linux_amd64.tar.gz",
                       "arm64": "https://github.com/trufflesecurity/trufflehog/releases/download/v3.90.12/trufflehog_3.90.12_linux_arm64.tar.gz",
+                  },
+                  checksums={
+                      "amd64": "318fd1e8af68b54f4465437208582003a5948293ea401c5c67bb55f17e4e2102",
+                      "arm64": "15078ea4a0b8ac7472a94fcad9d09ef1b2853130a153b74872d96e4c0d660386",
                   },
               )
           ]
@@ -377,12 +381,36 @@ contexts:
       ARCH="$(arch)"
       if [ "$ARCH" = "x86_64" ]; then
           URL="https://github.com/trufflesecurity/trufflehog/releases/download/v3.90.12/trufflehog_3.90.12_linux_amd64.tar.gz"
+          EXPECTED_SHA256="318fd1e8af68b54f4465437208582003a5948293ea401c5c67bb55f17e4e2102"
       elif [ "$ARCH" = "arm64" ] || [ "$ARCH" = "aarch64" ]; then
           URL="https://github.com/trufflesecurity/trufflehog/releases/download/v3.90.12/trufflehog_3.90.12_linux_arm64.tar.gz"
+          EXPECTED_SHA256="15078ea4a0b8ac7472a94fcad9d09ef1b2853130a153b74872d96e4c0d660386"
       else
           echo "Error: Unsupported architecture '$ARCH'"
           exit 1
       fi
+
+      verify_checksum() {
+          if [ -z "$EXPECTED_SHA256" ]; then
+              echo "Warning: no checksum configured for trufflehog, skipping integrity verification"
+              return 0
+          fi
+          if command -v sha256sum >/dev/null 2>&1; then
+              ACTUAL_SHA256="$(sha256sum "$1" | cut -d ' ' -f 1)"
+          elif command -v shasum >/dev/null 2>&1; then
+              ACTUAL_SHA256="$(shasum -a 256 "$1" | cut -d ' ' -f 1)"
+          else
+              echo "Error: neither sha256sum nor shasum is available to verify trufflehog"
+              exit 1
+          fi
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+              echo "Error: checksum mismatch for trufflehog downloaded from $URL"
+              echo "  expected: $EXPECTED_SHA256"
+              echo "  actual:   $ACTUAL_SHA256"
+              exit 1
+          fi
+          echo "Checksum verified for trufflehog"
+      }
 
       case "$URL" in
           *.tar.gz|*.tar.bz2|*.zip)
@@ -392,6 +420,7 @@ contexts:
               ARCHIVE="$TMP_DIR/archive"
               curl --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 10 \
                    -fL "$URL" -o "$ARCHIVE"
+              verify_checksum "$ARCHIVE"
 
               case "$URL" in
                   *.tar.gz)
@@ -415,7 +444,9 @@ contexts:
               ;;
           *)
               curl --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 10 \
-                   -fL "$URL" -o "/mnt/workspace/plugins/plugin_binaries/trufflehog"
+                   -fL "$URL" -o "/mnt/workspace/plugins/plugin_binaries/trufflehog.download"
+              verify_checksum "/mnt/workspace/plugins/plugin_binaries/trufflehog.download"
+              mv "/mnt/workspace/plugins/plugin_binaries/trufflehog.download" "/mnt/workspace/plugins/plugin_binaries/trufflehog"
               ;;
       esac
 

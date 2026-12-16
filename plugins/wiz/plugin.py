@@ -30,12 +30,13 @@ class WizPlugin(SpaceforgePlugin):
     # Plugin metadata
     __plugin_name__ = "Wiz"
     __labels__ = ["security", "code scanning", "vulnerability"]
-    __version__ = "3.0.3"
+    __version__ = "3.0.4"
     __author__ = "Spacelift Team"
 
     __binaries__ = [
         Binary(
             name="wizcli",
+            # No checksums: Wiz only publishes a floating "latest" URL, so a pinned hash would break on every release.
             download_urls={
                 "amd64": "https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-amd64",
                 "arm64": "https://downloads.wiz.io/v1/wizcli/latest/wizcli-linux-arm64",

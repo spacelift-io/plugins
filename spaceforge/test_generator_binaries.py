@@ -1,5 +1,6 @@
 """Tests for PluginGenerator binary handling."""
 
+from pathlib import Path
 from typing import Dict, List
 
 import pytest
@@ -192,3 +193,118 @@ class TestPluginGeneratorBinaries:
 
         # Check script content contains the binary URL
         assert "https://example.com/binary-amd64" in script_content
+
+
+GOOD_SHA = "a" * 64
+OTHER_SHA = "B" * 64
+
+
+def _render_install_script(binary: Binary) -> str:
+    class ChecksumPlugin(SpaceforgePlugin):
+        __binaries__ = [binary]
+
+    generator = PluginGenerator()
+    generator.plugin_class = ChecksumPlugin
+    generator.plugin_working_directory = "/mnt/workspace/plugins/checksum"
+    generator.config = {
+        "setup_virtual_env": "true",
+        "plugin_mounted_path": "/mnt/workspace/plugins/checksum/plugin.py",
+    }
+    hooks: Dict[str, List[str]] = {"before_init": []}
+    mounted_files: List = []
+    generator._generate_binary_install_command(hooks, mounted_files)
+    return str(mounted_files[0].content)
+
+
+class TestBinaryChecksums:
+    """Test SHA-256 verification of downloaded binaries."""
+
+    def test_should_embed_expected_checksum_per_architecture(self) -> None:
+        script = _render_install_script(
+            Binary(
+                name="tool",
+                download_urls={
+                    "amd64": "https://example.com/tool-amd64.tar.gz",
+                    "arm64": "https://example.com/tool-arm64.tar.gz",
+                },
+                checksums={"amd64": GOOD_SHA, "arm64": OTHER_SHA},
+            )
+        )
+
+        assert f'EXPECTED_SHA256="{GOOD_SHA}"' in script
+        # Checksums are normalised to lower case so they compare with sha256sum output
+        assert f'EXPECTED_SHA256="{OTHER_SHA.lower()}"' in script
+        assert 'verify_checksum "$ARCHIVE"' in script
+
+    def test_should_verify_raw_binary_before_moving_it_into_place(self) -> None:
+        script = _render_install_script(
+            Binary(
+                name="tool",
+                download_urls={"amd64": "https://example.com/tool-amd64"},
+                checksums={"amd64": GOOD_SHA},
+            )
+        )
+
+        assert script.index('verify_checksum "') < script.index(
+            'mv "/mnt/workspace/plugins/plugin_binaries/tool.download"'
+        )
+
+    def test_should_leave_checksum_empty_when_not_configured(self) -> None:
+        script = _render_install_script(
+            Binary(name="tool", download_urls={"amd64": "https://example.com/tool"})
+        )
+
+        assert 'EXPECTED_SHA256=""' in script
+
+    def test_should_reject_checksum_for_architecture_without_url(self) -> None:
+        with pytest.raises(ValueError, match="no download URL"):
+            Binary(
+                name="tool",
+                download_urls={"amd64": "https://example.com/tool"},
+                checksums={"arm64": GOOD_SHA},
+            )
+
+    def test_should_reject_malformed_checksum(self) -> None:
+        with pytest.raises(ValueError, match="64 character hex"):
+            Binary(
+                name="tool",
+                download_urls={"amd64": "https://example.com/tool"},
+                checksums={"amd64": "not-a-sha"},
+            )
+
+    @pytest.mark.parametrize("matching", [True, False])
+    def test_generated_script_accepts_match_and_rejects_mismatch(
+        self, tmp_path: Path, matching: bool
+    ) -> None:
+        """Run the verify_checksum shell function against a real file."""
+        import hashlib
+        import re
+        import subprocess
+
+        payload = tmp_path / "payload"
+        payload.write_bytes(b"hello")
+        digest = hashlib.sha256(b"hello").hexdigest() if matching else "0" * 64
+
+        script = _render_install_script(
+            Binary(
+                name="tool",
+                download_urls={"amd64": "https://example.com/tool"},
+                checksums={"amd64": digest},
+            )
+        )
+        func = re.search(r"verify_checksum\(\) \{.*?\n\}\n", script, re.S)
+        assert func is not None
+
+        result = subprocess.run(
+            [
+                "sh",
+                "-c",
+                f'URL=u\nEXPECTED_SHA256="{digest}"\n{func.group(0)}\nverify_checksum "{payload}"',
+            ],
+            capture_output=True,
+            text=True,
+        )
+
+        assert (result.returncode == 0) is matching
+        if not matching:
+            assert "checksum mismatch" in result.stdout

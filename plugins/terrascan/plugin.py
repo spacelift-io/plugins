@@ -57,7 +57,7 @@ class TerrascanPlugin(SpaceforgePlugin):
     """
 
     __plugin_name__ = "Terrascan"
-    __version__ = "1.0.6"
+    __version__ = "1.0.7"
     __author__ = "Spacelift"
     __labels__ = ["security", "terraform", "cloudformation", "kubernetes"]
 
@@ -67,6 +67,10 @@ class TerrascanPlugin(SpaceforgePlugin):
             download_urls={
                 "amd64": "https://github.com/tenable/terrascan/releases/download/v1.19.9/terrascan_1.19.9_Linux_x86_64.tar.gz",
                 "arm64": "https://github.com/tenable/terrascan/releases/download/v1.19.9/terrascan_1.19.9_Linux_arm64.tar.gz",
+            },
+            checksums={
+                "amd64": "9275d75210b7df52f8870252035803288646674f5701ced82812037700a39670",
+                "arm64": "5473112b147fa852e7c21c29dcf3915acf419ba680484f53aa656ed895e91867",
             },
         ),
     ]

@@ -30,7 +30,7 @@ class CoveragePlugin(SpaceforgePlugin):
 
     __plugin_name__ = "Module Test Coverage"
     __labels__ = ["testing", "terraform", "opentofu", "modules"]
-    __version__ = "1.0.2"
+    __version__ = "1.0.3"
     __author__ = "Spacelift Team"
 
     __binaries__ = [
@@ -39,6 +39,10 @@ class CoveragePlugin(SpaceforgePlugin):
             download_urls={
                 "amd64": f"{_DIST}/tfcov_linux_amd64.tar.gz",
                 "arm64": f"{_DIST}/tfcov_linux_arm64.tar.gz",
+            },
+            checksums={
+                "amd64": "f73daf680faa049da002501418ed9a1827cbcf579dc5339ad06495cda57165b0",
+                "arm64": "8a86100394b253219841d2f8796d72218db0fe3b67c787f75924db240144dcd9",
             },
         )
     ]

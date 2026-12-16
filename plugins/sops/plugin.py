@@ -54,7 +54,7 @@ class SopsPlugin(SpaceforgePlugin):
     # Plugin metadata
     __plugin_name__ = "Sops"
     __labels__ = ["secrets management", "encryption"]
-    __version__ = "1.3.2"
+    __version__ = "1.3.3"
     __author__ = "Spacelift Team"
 
     __binaries__ = [
@@ -63,6 +63,10 @@ class SopsPlugin(SpaceforgePlugin):
             download_urls={
                 "amd64": "https://github.com/getsops/sops/releases/download/v3.9.1/sops-v3.9.1.linux.amd64",
                 "arm64": "https://github.com/getsops/sops/releases/download/v3.9.1/sops-v3.9.1.linux.arm64",
+            },
+            checksums={
+                "amd64": "cd795109851c3a483bbaa66d15d19ddb2227ac0352b39e25d96b67d51edb6225",
+                "arm64": "bc946fef11dbe199587adac567037b69374c4202f928ca138443539efc85b357",
             },
         )
     ]
