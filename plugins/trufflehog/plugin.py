@@ -50,7 +50,7 @@ class TruffleHogPlugin(SpaceforgePlugin):
 
     __plugin_name__ = "Trufflehog"
     __author__ = "Spacelift"
-    __version__ = "1.0.4"
+    __version__ = "1.0.5"
     __labels__ = ["security", "secrets"]
 
     __parameters__ = [
@@ -78,6 +78,10 @@ class TruffleHogPlugin(SpaceforgePlugin):
             download_urls={
                 "amd64": "https://github.com/trufflesecurity/trufflehog/releases/download/v3.90.12/trufflehog_3.90.12_linux_amd64.tar.gz",
                 "arm64": "https://github.com/trufflesecurity/trufflehog/releases/download/v3.90.12/trufflehog_3.90.12_linux_arm64.tar.gz",
+            },
+            checksums={
+                "amd64": "318fd1e8af68b54f4465437208582003a5948293ea401c5c67bb55f17e4e2102",
+                "arm64": "15078ea4a0b8ac7472a94fcad9d09ef1b2853130a153b74872d96e4c0d660386",
             },
         )
     ]

@@ -1,5 +1,5 @@
 name: Module Test Coverage
-version: 1.0.2
+version: 1.0.3
 description: |-
   Gates Terraform/OpenTofu module PRs on test coverage.
 
@@ -108,7 +108,7 @@ contexts:
 
           __plugin_name__ = "Module Test Coverage"
           __labels__ = ["testing", "terraform", "opentofu", "modules"]
-          __version__ = "1.0.2"
+          __version__ = "1.0.3"
           __author__ = "Spacelift Team"
 
           __binaries__ = [
@@ -117,6 +117,10 @@ contexts:
                   download_urls={
                       "amd64": f"{_DIST}/tfcov_linux_amd64.tar.gz",
                       "arm64": f"{_DIST}/tfcov_linux_arm64.tar.gz",
+                  },
+                  checksums={
+                      "amd64": "f73daf680faa049da002501418ed9a1827cbcf579dc5339ad06495cda57165b0",
+                      "arm64": "8a86100394b253219841d2f8796d72218db0fe3b67c787f75924db240144dcd9",
                   },
               )
           ]
@@ -323,12 +327,36 @@ contexts:
       ARCH="$(arch)"
       if [ "$ARCH" = "x86_64" ]; then
           URL="https://github.com/spacelift-solutions/tfcov/releases/download/v0.0.1/tfcov_linux_amd64.tar.gz"
+          EXPECTED_SHA256="f73daf680faa049da002501418ed9a1827cbcf579dc5339ad06495cda57165b0"
       elif [ "$ARCH" = "arm64" ] || [ "$ARCH" = "aarch64" ]; then
           URL="https://github.com/spacelift-solutions/tfcov/releases/download/v0.0.1/tfcov_linux_arm64.tar.gz"
+          EXPECTED_SHA256="8a86100394b253219841d2f8796d72218db0fe3b67c787f75924db240144dcd9"
       else
           echo "Error: Unsupported architecture '$ARCH'"
           exit 1
       fi
+
+      verify_checksum() {
+          if [ -z "$EXPECTED_SHA256" ]; then
+              echo "Warning: no checksum configured for tfcov, skipping integrity verification"
+              return 0
+          fi
+          if command -v sha256sum >/dev/null 2>&1; then
+              ACTUAL_SHA256="$(sha256sum "$1" | cut -d ' ' -f 1)"
+          elif command -v shasum >/dev/null 2>&1; then
+              ACTUAL_SHA256="$(shasum -a 256 "$1" | cut -d ' ' -f 1)"
+          else
+              echo "Error: neither sha256sum nor shasum is available to verify tfcov"
+              exit 1
+          fi
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+              echo "Error: checksum mismatch for tfcov downloaded from $URL"
+              echo "  expected: $EXPECTED_SHA256"
+              echo "  actual:   $ACTUAL_SHA256"
+              exit 1
+          fi
+          echo "Checksum verified for tfcov"
+      }
 
       case "$URL" in
           *.tar.gz|*.tar.bz2|*.zip)
@@ -338,6 +366,7 @@ contexts:
               ARCHIVE="$TMP_DIR/archive"
               curl --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 10 \
                    -fL "$URL" -o "$ARCHIVE"
+              verify_checksum "$ARCHIVE"
 
               case "$URL" in
                   *.tar.gz)
@@ -361,7 +390,9 @@ contexts:
               ;;
           *)
               curl --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 10 \
-                   -fL "$URL" -o "/mnt/workspace/plugins/plugin_binaries/tfcov"
+                   -fL "$URL" -o "/mnt/workspace/plugins/plugin_binaries/tfcov.download"
+              verify_checksum "/mnt/workspace/plugins/plugin_binaries/tfcov.download"
+              mv "/mnt/workspace/plugins/plugin_binaries/tfcov.download" "/mnt/workspace/plugins/plugin_binaries/tfcov"
               ;;
       esac
 

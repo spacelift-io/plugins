@@ -27,7 +27,7 @@ class EnvsubstPlugin(SpaceforgePlugin):
     # Plugin metadata
     __plugin_name__ = "Envsubst"
     __labels__ = ["kubernetes", "environment"]
-    __version__ = "1.0.3"
+    __version__ = "1.0.4"
     __author__ = "Spacelift Team"
 
     __binaries__ = [
@@ -36,6 +36,10 @@ class EnvsubstPlugin(SpaceforgePlugin):
             download_urls={
                 "amd64": "https://binhub.dev/e/envsubst/1.4.3/linux-amd64/envsubst",
                 "arm64": "https://binhub.dev/e/envsubst/1.4.3/linux-arm64/envsubst",
+            },
+            checksums={
+                "amd64": "b6d2f0718a2de6b2108af40ded031ef664bb9e41e35a3b90864a7b436ea30650",
+                "arm64": "a0fa73ec3ff689fa522252fc6f23080566918b6dd3eb84252c4adf595a98c511",
             },
         )
     ]

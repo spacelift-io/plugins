@@ -47,7 +47,7 @@ class OpenTofuTracingPlugin(SpaceforgePlugin):
     # Plugin metadata
     __plugin_name__ = "OpenTofu Tracing"
     __labels__ = ["opentofu", "observability", "tracing"]
-    __version__ = "2.0.4"
+    __version__ = "2.0.5"
     __author__ = "Spacelift Team"
 
     __binaries__ = [
@@ -56,6 +56,10 @@ class OpenTofuTracingPlugin(SpaceforgePlugin):
             download_urls={
                 "amd64": "https://github.com/spacelift-solutions/tracedown/releases/download/v0.0.3/tracedown_0.0.3_linux_x86_64.tar.gz",
                 "arm64": "https://github.com/spacelift-solutions/tracedown/releases/download/v0.0.3/tracedown_0.0.3_linux_arm64.tar.gz",
+            },
+            checksums={
+                "amd64": "416c8cb5887920b5797b8c49cb4bc181d64a0464da5810a69cd378aae0e5c02a",
+                "arm64": "0f0afd1b356ecca55fb208c31e04a14b1815c97b5a39d614dfd8a631c1533af1",
             },
         )
     ]

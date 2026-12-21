@@ -1,3 +1,4 @@
+import re
 import uuid
 from typing import Dict, List, Literal, Optional, Union
 
@@ -27,10 +28,25 @@ class Binary:
     Attributes:
         name (str): The name of the binary file.
         download_urls (Dict[BinaryType, str]): A dictionary mapping binary types to their download URLs.
+        checksums (Optional[Dict[BinaryType, str]]): A dictionary mapping binary types to the
+            hex-encoded SHA-256 of the file served at the matching download URL.
+            Strongly recommended for every pinned download.
     """
 
     name: str
     download_urls: Dict[BinaryType, str]
+    checksums: Optional[Dict[BinaryType, str]] = None
+
+    def __post_init__(self) -> None:
+        for arch, checksum in (self.checksums or {}).items():
+            if arch not in self.download_urls:
+                raise ValueError(
+                    f"Binary {self.name} has a checksum for {arch} but no download URL for it"
+                )
+            if not re.fullmatch(r"[0-9a-fA-F]{64}", checksum):
+                raise ValueError(
+                    f"Binary {self.name} checksum for {arch} must be a 64 character hex SHA-256"
+                )
 
 
 @pydantic_dataclass

@@ -148,6 +148,10 @@ __binaries__ = [
         download_urls={
             "amd64": "https://dl.k8s.io/release/v1.28.0/bin/linux/amd64/kubectl",
             "arm64": "https://dl.k8s.io/release/v1.28.0/bin/linux/arm64/kubectl"
+        },
+        checksums={
+            "amd64": "<sha256 of the amd64 download>",
+            "arm64": "<sha256 of the arm64 download>"
         }
     )
 ]
@@ -157,6 +161,9 @@ __binaries__ = [
 - Only open-source-licensed binaries can be used in plugins unless Spacelift has authorized them.
 - `.tar.bz2`, `.tar.gz`, and `.zip` archives are extracted automatically.
 - Archives must contain a file matching the binary name. All other files are ignored.
+- Always set `checksums` with the hex SHA-256 of the file served at each download URL (the archive itself for `.tar.gz`/`.tar.bz2`/`.zip`). The install script aborts if the downloaded file does not match, so a tampered or replaced upstream release is never installed. Compute it with `curl -fL <url> | sha256sum`.
+- Pin download URLs to an immutable version, never `latest`: a floating URL changes content and would fail verification. Binaries without `checksums` still install, but the script prints a warning that integrity is not verified.
+- When bumping a binary version, update the URLs and the checksums together.
 
 ### Parameters
 

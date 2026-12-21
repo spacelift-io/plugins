@@ -344,6 +344,9 @@ class PluginGenerator:
         for i, binary in enumerate(binaries):
             amd64_url = binary.download_urls.get("amd64", None)
             arm64_url = binary.download_urls.get("arm64", None)
+            checksums = binary.checksums or {}
+            amd64_checksum = checksums.get("amd64", None)
+            arm64_checksum = checksums.get("arm64", None)
             binary_path = f"{static_binary_directory}/{binary.name}"
             if amd64_url is None and arm64_url is None:
                 raise ValueError(
@@ -355,6 +358,8 @@ class PluginGenerator:
                 binary=binary,
                 amd64_url=amd64_url,
                 arm64_url=arm64_url,
+                amd64_checksum=amd64_checksum.lower() if amd64_checksum else None,
+                arm64_checksum=arm64_checksum.lower() if arm64_checksum else None,
                 binary_path=binary_path,
                 static_binary_directory=static_binary_directory,
             )

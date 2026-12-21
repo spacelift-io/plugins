@@ -1,5 +1,5 @@
 name: Trivy
-version: 1.0.7
+version: 1.0.8
 description: |-
   The Trivy plugin scans your Terraform/OpenTofu configurations for security misconfigurations
   and generates a detailed report with findings categorized by severity.
@@ -74,7 +74,7 @@ contexts:
           __author__ = "Spacelift"
           __labels__ = ["security", "terraform"]
           __plugin_name__ = "Trivy"
-          __version__ = "1.0.7"
+          __version__ = "1.0.8"
 
           __binaries__ = [
               Binary(
@@ -82,6 +82,10 @@ contexts:
                   download_urls={
                       "amd64": "https://github.com/aquasecurity/trivy/releases/download/v0.69.2/trivy_0.69.2_Linux-64bit.tar.gz",
                       "arm64": "https://github.com/aquasecurity/trivy/releases/download/v0.69.2/trivy_0.69.2_Linux-ARM64.tar.gz",
+                  },
+                  checksums={
+                      "amd64": "affa59a1e37d86e4b8ab2cd02f0ab2e63d22f1bf9cf6a7aa326c884e25e26ce3",
+                      "arm64": "c73b97699c317b0d25532b3f188564b4e29d13d5472ce6f8eb078082546a6481",
                   },
               ),
           ]
@@ -286,12 +290,36 @@ contexts:
       ARCH="$(arch)"
       if [ "$ARCH" = "x86_64" ]; then
           URL="https://github.com/aquasecurity/trivy/releases/download/v0.69.2/trivy_0.69.2_Linux-64bit.tar.gz"
+          EXPECTED_SHA256="affa59a1e37d86e4b8ab2cd02f0ab2e63d22f1bf9cf6a7aa326c884e25e26ce3"
       elif [ "$ARCH" = "arm64" ] || [ "$ARCH" = "aarch64" ]; then
           URL="https://github.com/aquasecurity/trivy/releases/download/v0.69.2/trivy_0.69.2_Linux-ARM64.tar.gz"
+          EXPECTED_SHA256="c73b97699c317b0d25532b3f188564b4e29d13d5472ce6f8eb078082546a6481"
       else
           echo "Error: Unsupported architecture '$ARCH'"
           exit 1
       fi
+
+      verify_checksum() {
+          if [ -z "$EXPECTED_SHA256" ]; then
+              echo "Warning: no checksum configured for trivy, skipping integrity verification"
+              return 0
+          fi
+          if command -v sha256sum >/dev/null 2>&1; then
+              ACTUAL_SHA256="$(sha256sum "$1" | cut -d ' ' -f 1)"
+          elif command -v shasum >/dev/null 2>&1; then
+              ACTUAL_SHA256="$(shasum -a 256 "$1" | cut -d ' ' -f 1)"
+          else
+              echo "Error: neither sha256sum nor shasum is available to verify trivy"
+              exit 1
+          fi
+          if [ "$ACTUAL_SHA256" != "$EXPECTED_SHA256" ]; then
+              echo "Error: checksum mismatch for trivy downloaded from $URL"
+              echo "  expected: $EXPECTED_SHA256"
+              echo "  actual:   $ACTUAL_SHA256"
+              exit 1
+          fi
+          echo "Checksum verified for trivy"
+      }
 
       case "$URL" in
           *.tar.gz|*.tar.bz2|*.zip)
@@ -301,6 +329,7 @@ contexts:
               ARCHIVE="$TMP_DIR/archive"
               curl --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 10 \
                    -fL "$URL" -o "$ARCHIVE"
+              verify_checksum "$ARCHIVE"
 
               case "$URL" in
                   *.tar.gz)
@@ -324,7 +353,9 @@ contexts:
               ;;
           *)
               curl --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 10 \
-                   -fL "$URL" -o "/mnt/workspace/plugins/plugin_binaries/trivy"
+                   -fL "$URL" -o "/mnt/workspace/plugins/plugin_binaries/trivy.download"
+              verify_checksum "/mnt/workspace/plugins/plugin_binaries/trivy.download"
+              mv "/mnt/workspace/plugins/plugin_binaries/trivy.download" "/mnt/workspace/plugins/plugin_binaries/trivy"
               ;;
       esac
 
